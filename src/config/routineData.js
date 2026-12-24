@@ -2,8 +2,9 @@
  * Weekly study routine built around the university class timetable (2nd year, 1st semester).
  *
  * - UNI_CLASSES: fixed class slots (information only, shown on the Today screen).
- * - DEFAULT_ROUTINE_SCHEDULE: flexible self-study blocks for after class. No durations.
- *   The Cyber Security Roadmap gets one long block, on Friday.
+ * - DEFAULT_ROUTINE_SCHEDULE: flexible self-study blocks aligned to classes and priority. No durations.
+ *   Cyber Security Roadmap runs on all non-gym days (Mon, Wed, Fri, Sat).
+ *   Backlogs: Physics (3x), EEE (3x), DLD (2x).
  * - Exam prep: a per-date override that replaces that day's blocks with one subject.
  */
 
@@ -43,7 +44,6 @@ export const SUBJECT_THEMES = {
   "Physics":            { color: "#a78bfa", short: "PHY" },
   "EEE":                { color: "#f472b6", short: "EEE" },
   "DLD":                { color: "#fb923c", short: "DLD" },
-  "Physio practice":    { color: "#2dd4bf", short: "PHYSIO" },
   "Gym":                { color: "#e5e7eb", short: "GYM" },
   [ROADMAP_SUBJECT]:    { color: "#c6f432", short: "SEC" }
 };
@@ -90,15 +90,6 @@ function gymBlock(day) {
     kind: "gym"
   };
 }
-function physioBlock(day) {
-  return {
-    id: `${day.slice(0, 3).toLowerCase()}-physio`,
-    day,
-    subject: "Physio practice",
-    notes: "Your physio exercises. Non-gym day, so don't skip it.",
-    kind: "physio"
-  };
-}
 function roadmapBlock(day, notes) {
   return {
     id: `${day.slice(0, 3).toLowerCase()}-roadmap`,
@@ -112,52 +103,55 @@ function roadmapBlock(day, notes) {
 /**
  * kind: "review"  → revise what was taught in class
  *       "practice"→ problem solving
- *       "backlog" → backlog course (Physics, EEE)
- *       "roadmap" → cyber security roadmap slot
- *       "physio"  → physio practice, on non-gym days (counts like a study block)
+ *       "backlog" → backlog course (Physics, EEE, DLD)
+ *       "roadmap" → cyber security roadmap slot (Mon/Wed/Fri/Sat — non-gym days)
  *       "gym"     → reminder on gym days (Sun/Tue/Thu); ticks itself from the Gym page,
  *                   does not count toward the study streak (gym has its own streak)
  */
 export const DEFAULT_ROUTINE_SCHEDULE = [
-  // SUNDAY — OOP theory + lab in class
+  // SUNDAY — OOP theory + lab in class (Gym day)
   block("Sunday", 1, "OOP", "Rewrite today's lecture + finish the lab task", "review"),
-  block("Sunday", 2, "Calculus", "Get ahead before Monday's class", "review"),
+  block("Sunday", 2, "EEE", "Backlog: theory + problem set", "backlog"),
   block("Sunday", 3, "DLD", "Backlog: one topic + its problems", "backlog"),
   gymBlock("Sunday"),
 
-  // MONDAY — DataCom, Microprocessor, Calculus in class
+  // MONDAY — DataCom, Microprocessor, Calculus in class (Non-gym day: Roadmap)
   block("Monday", 1, "Data Communication", "Revise today's lecture", "review"),
   block("Monday", 2, "Microprocessor", "Revise today's lecture, prep for Tuesday's lab", "review"),
-  physioBlock("Monday"),
+  block("Monday", 3, "Calculus", "Revise today's lecture, solve examples", "review"),
+  roadmapBlock("Monday", "Non-gym day: evening roadmap block"),
 
-  // TUESDAY — only the Microprocessor lab, lightest uni day
+  // TUESDAY — only the Microprocessor lab, lightest uni day (Gym day)
   block("Tuesday", 1, "Microprocessor", "Write up the lab while it is fresh", "review"),
   block("Tuesday", 2, "DSA", "Problem solving before Wednesday's class", "practice"),
   block("Tuesday", 3, "Physics", "Backlog: clear one chapter section", "backlog"),
+  block("Tuesday", 4, "EEE", "Backlog: circuits + problem set", "backlog"),
   gymBlock("Tuesday"),
 
-  // WEDNESDAY — DataCom, Microprocessor, DSA in class
+  // WEDNESDAY — DataCom, Microprocessor, DSA in class (Non-gym day: Roadmap)
   block("Wednesday", 1, "Data Communication", "Revise today's lecture", "review"),
-  block("Wednesday", 2, "DSA", "Revise today's lecture, prep for Thursday's lab", "review"),
-  physioBlock("Wednesday"),
+  block("Wednesday", 2, "Microprocessor", "Revise today's lecture", "review"),
+  block("Wednesday", 3, "DSA", "Revise today's lecture, prep for Thursday's lab", "review"),
+  roadmapBlock("Wednesday", "Non-gym day: evening roadmap block"),
 
-  // THURSDAY — 9:00 to 4:00 in class, keep the evening short
+  // THURSDAY — 9:00 to 4:00 in class, keep the evening short (Gym day)
   block("Thursday", 1, "OOP", "Revise today's lecture", "review"),
   block("Thursday", 2, "Calculus", "Revise today's lecture, solve the exercise set", "review"),
   gymBlock("Thursday"),
 
-  // FRIDAY — no classes
-  block("Friday", 1, "Physics", "Backlog: theory + problem set", "backlog"),
-  block("Friday", 2, "EEE", "Backlog: circuits + problem set", "backlog"),
-  block("Friday", 3, "DSA", "Problem solving", "practice"),
-  roadmapBlock("Friday", "Your one roadmap day: long slot, go deep"),
-  physioBlock("Friday"),
+  // FRIDAY — no classes (Non-gym day: Roadmap)
+  block("Friday", 1, "DSA", "Follow up Thursday's lab + problem solving", "practice"),
+  block("Friday", 2, "Physics", "Backlog: theory + problem set", "backlog"),
+  block("Friday", 3, "EEE", "Backlog: theory + problem set", "backlog"),
+  block("Friday", 4, "DLD", "Backlog: theory + problem set", "backlog"),
+  roadmapBlock("Friday", "No-class day: go deep on the roadmap"),
 
-  // SATURDAY — no classes
-  block("Saturday", 1, "EEE", "Backlog: theory + problem set", "backlog"),
-  block("Saturday", 2, "Calculus", "Problem sets, close the week's gaps", "practice"),
-  block("Saturday", 3, "DLD", "Backlog: theory + problem set", "backlog"),
-  physioBlock("Saturday")
+  // SATURDAY — no classes (Non-gym day: Roadmap)
+  block("Saturday", 1, "DSA", "Problem solving, close the week's gaps", "practice"),
+  block("Saturday", 2, "OOP", "Design practice + coding problems", "practice"),
+  block("Saturday", 3, "Calculus", "Problem sets, close the week's gaps", "practice"),
+  block("Saturday", 4, "Physics", "Backlog: theory + problem set", "backlog"),
+  roadmapBlock("Saturday", "No-class day: go deep on the roadmap")
 ];
 
 /** Blocks that count toward the study streak (the gym reminder does not). */
@@ -180,10 +174,18 @@ export function isLegacySchedule(schedule) {
 /** Older default routine shapes that should be replaced by the current default. */
 export function needsMigration(schedule) {
   if (isLegacySchedule(schedule)) return true;
-  // v5 default had a roadmap block every day; it now lives on Friday only
-  if (schedule.some((t) => /^(sun|mon|tue|wed|thu|sat)-roadmap$/.test(t.id || ""))) return true;
-  // gym reminders and physio practice were added later
-  return !schedule.some((t) => /-(gym|physio)$/.test(t.id || ""));
+  // Physio practice was removed
+  if (schedule.some((t) => t.kind === "physio" || /-physio$/.test(t.id || ""))) return true;
+  // Roadmap moved to non-gym days (Mon/Wed/Fri/Sat); gym days should not carry a roadmap block
+  if (schedule.some((t) => /^(sun|tue|thu)-roadmap$/.test(t.id || ""))) return true;
+  if (!schedule.some((t) => /-gym$/.test(t.id || ""))) return true;
+  const roadmapIds = new Set(schedule.filter((t) => /-roadmap$/.test(t.id || "")).map((t) => t.id));
+  if (!["mon-roadmap", "wed-roadmap", "fri-roadmap", "sat-roadmap"].every((id) => roadmapIds.has(id))) {
+    return true;
+  }
+  // Physics and EEE backlogs require 3 weekly sessions
+  const count = (subj) => schedule.filter((t) => t.subject === subj).length;
+  return count("Physics") < 3 || count("EEE") < 3;
 }
 
 /** Current default routine plus any blocks the user added themselves. */

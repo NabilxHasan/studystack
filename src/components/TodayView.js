@@ -20,7 +20,6 @@ const KIND_LABEL = {
   backlog: "Backlog",
   roadmap: "Roadmap",
   exam: "Exam prep",
-  physio: "Physio",
   gym: "Gym day",
   custom: "Custom"
 };

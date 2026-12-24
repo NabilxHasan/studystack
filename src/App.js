@@ -539,7 +539,7 @@ export default function App() {
             const migrated = migrateSchedule(d.routineSchedule);
             setRoutineSchedule(migrated);
             saveRoutineSchedule(migrated);
-            setDoc(ref, { version: 6, routineSchedule: migrated }, { merge: true });
+            setDoc(ref, { version: 7, routineSchedule: migrated }, { merge: true });
           } else {
             setRoutineSchedule(d.routineSchedule);
             saveRoutineSchedule(d.routineSchedule);
@@ -570,7 +570,7 @@ export default function App() {
         setUsername(d.username || "");
       } else {
         setDoc(ref, {
-          version: 6,
+          version: 7,
           routineSchedule,
           allDailyStates,
           studyLog,
@@ -597,7 +597,7 @@ export default function App() {
     saveRef.current = setTimeout(async () => {
       try {
         await setDoc(doc(db, "users", user.uid, "data", "weeks"), {
-          version: 6,
+          version: 7,
           routineSchedule,
           allDailyStates,
           studyLog,

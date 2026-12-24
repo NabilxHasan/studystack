@@ -1,5 +1,5 @@
 /* StudyStack Service Worker — Offline PWA & Asset Preloader */
-const CACHE_NAME = 'studystack-v6';
+const CACHE_NAME = 'studystack-v7';
 const PRECACHE_ASSETS = [
   './',
   './index.html',

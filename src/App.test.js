@@ -21,33 +21,49 @@ import App from './App';
 import { GYM_ROUTINE, GYM_DAYS, isGymDay, gymDayStatus, computeGymStreak, nextGymDate } from './config/gymData';
 
 describe('StudyStack Routine Configuration', () => {
-  test('every day has study blocks and the roadmap lives on Friday only', () => {
+  test('every day has study blocks and roadmap runs on all non-gym days (Mon/Wed/Fri/Sat)', () => {
     expect(DAYS).toHaveLength(7);
     DAYS.forEach((day) => {
       const dayTasks = DEFAULT_ROUTINE_SCHEDULE.filter(t => t.day === day);
       expect(dayTasks.length).toBeGreaterThanOrEqual(2);
     });
     const roadmapDays = DEFAULT_ROUTINE_SCHEDULE.filter(t => t.subject === ROADMAP_SUBJECT).map(t => t.day);
-    expect(roadmapDays).toEqual(["Friday"]);
+    expect(roadmapDays).toEqual(["Monday", "Wednesday", "Friday", "Saturday"]);
     const ids = DEFAULT_ROUTINE_SCHEDULE.map(t => t.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  test('covers all current courses and both backlogs, with no dropped skills', () => {
+  test('covers all current courses, backlog targets (Phy 3, EEE 3, DLD 2), and drops physio', () => {
+    const count = (s) => DEFAULT_ROUTINE_SCHEDULE.filter(t => t.subject === s).length;
+    expect(count("DSA")).toBe(4);
+    expect(count("OOP")).toBe(3);
+    expect(count("Microprocessor")).toBe(3);
+    expect(count("Calculus")).toBe(3);
+    expect(count("Data Communication")).toBe(2);
+    expect(count("Physics")).toBe(3);
+    expect(count("EEE")).toBe(3);
+    expect(count("DLD")).toBe(2);
+
     const subjects = new Set(DEFAULT_ROUTINE_SCHEDULE.map(t => t.subject));
-    ["OOP", "Data Communication", "Microprocessor", "DSA", "Calculus", "Physics", "EEE", "DLD"].forEach((s) => {
-      expect(DEFAULT_ROUTINE_SCHEDULE.filter(t => t.subject === s).length).toBeGreaterThanOrEqual(2);
-    });
-    ["Boot.dev", "Skill Gain", "Academic Revision"].forEach((s) => expect(subjects.has(s)).toBe(false));
+    ["Physio practice", "Boot.dev", "Skill Gain", "Academic Revision"].forEach((s) => expect(subjects.has(s)).toBe(false));
     expect(isLegacySchedule(DEFAULT_ROUTINE_SCHEDULE)).toBe(false);
     expect(isLegacySchedule([{ id: "mon-block-3", day: "Monday", subject: "Boot.dev" }])).toBe(true);
-    // DLD is a backlog, same as Physics and EEE
+    // Physics, EEE, and DLD are marked as backlogs
     DEFAULT_ROUTINE_SCHEDULE.filter(t => ["Physics", "EEE", "DLD"].includes(t.subject))
       .forEach(t => expect(t.kind).toBe("backlog"));
   });
 
+  test('matches same-day lectures & labs from university timetable', () => {
+    const onDay = (day) => DEFAULT_ROUTINE_SCHEDULE.filter(t => t.day === day).map(t => t.subject);
+    expect(onDay("Sunday")).toContain("OOP");
+    expect(onDay("Monday")).toEqual(expect.arrayContaining(["Data Communication", "Microprocessor", "Calculus"]));
+    expect(onDay("Tuesday")).toEqual(expect.arrayContaining(["Microprocessor", "DSA"]));
+    expect(onDay("Wednesday")).toEqual(expect.arrayContaining(["Data Communication", "Microprocessor", "DSA"]));
+    expect(onDay("Thursday")).toEqual(expect.arrayContaining(["OOP", "Calculus"]));
+  });
+
   test('old routines migrate to the current default and keep custom blocks', () => {
-    const custom = { id: "custom-1", day: "Monday", subject: "Gym", kind: "custom" };
+    const custom = { id: "custom-1", day: "Monday", subject: "Typing", kind: "custom" };
     const v5 = [{ id: "sun-roadmap", day: "Sunday", subject: ROADMAP_SUBJECT }, custom];
     expect(needsMigration(v5)).toBe(true);
     expect(needsMigration(DEFAULT_ROUTINE_SCHEDULE)).toBe(false);
@@ -223,13 +239,14 @@ describe('Exam prep override', () => {
   });
 });
 
-describe('Gym and physio blocks', () => {
-  test('gym reminder on Sun/Tue/Thu, physio on every other day', () => {
+describe('Gym and Roadmap blocks', () => {
+  test('gym reminder on Sun/Tue/Thu, roadmap on every other day, no physio anywhere', () => {
     DAYS.forEach((day) => {
       const kinds = DEFAULT_ROUTINE_SCHEDULE.filter(t => t.day === day).map(t => t.kind);
       const gymDay = ["Sunday", "Tuesday", "Thursday"].includes(day);
       expect(kinds.includes("gym")).toBe(gymDay);
-      expect(kinds.includes("physio")).toBe(!gymDay);
+      expect(kinds.includes("roadmap")).toBe(!gymDay);
+      expect(kinds.includes("physio")).toBe(false);
     });
   });
 
@@ -242,10 +259,17 @@ describe('Gym and physio blocks', () => {
     expect(onlyGym.completedTasks).toBe(0);
   });
 
-  test('routines saved before gym/physio existed migrate', () => {
-    const old = DEFAULT_ROUTINE_SCHEDULE.filter(t => !["gym", "physio"].includes(t.kind));
-    expect(needsMigration(old)).toBe(true);
-    expect(migrateSchedule(old)).toHaveLength(DEFAULT_ROUTINE_SCHEDULE.length);
+  test('routines saved with physio or old Friday-only roadmap migrate', () => {
+    const withPhysio = [
+      ...DEFAULT_ROUTINE_SCHEDULE,
+      { id: "mon-physio", day: "Monday", subject: "Physio practice", kind: "physio" }
+    ];
+    expect(needsMigration(withPhysio)).toBe(true);
+    const friOnlyRoadmap = DEFAULT_ROUTINE_SCHEDULE.filter(
+      t => !(t.kind === "roadmap" && t.day !== "Friday")
+    );
+    expect(needsMigration(friOnlyRoadmap)).toBe(true);
+    expect(migrateSchedule(withPhysio)).toHaveLength(DEFAULT_ROUTINE_SCHEDULE.length);
   });
 });
 
